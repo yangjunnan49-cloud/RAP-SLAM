@@ -2,7 +2,7 @@
 
 **Offline LiDAR mapping and trajectory estimation.** This repository contains the original RAP registration and pose-graph pipeline, plus a standalone experiment on correcting motion errors in exported trajectories.
 
-[Interactive demo](#try-the-demo) · [Python interface](scan_phase/README.md) · [Measurements](benchmarks/README.md) · [原版 RAP 管线与运行说明](README_legacy.md)
+[Interactive demo](#try-the-demo) · [Python interface](scan_phase/README.md) · [Measurements](benchmarks/ENDPOINTS.md) · [原版 RAP 管线与运行说明](README_legacy.md)
 
 ## What moves when deskew changes?
 
@@ -23,9 +23,9 @@ Use Python 3.10 or later. In the repository root, run the following commands in 
 ```sh
 python -m pip install -r scan_phase/requirements.txt
 python -m scan_phase.example sample.npz
-python -m scan_phase sample.npz corrected.npz --all-points
+python -m scan_phase sample.npz corrected.npz --all-points --interpolate
 python -m unittest discover -s tests -v
-python benchmarks/report.py
+python benchmarks/endpoints.py
 ```
 
 The small example checks the file interface on deterministic synthetic data. The [recording guide](scan_phase/README.md) describes the two-stage voxel sampler, the exact array format and the optional re-registration probe.
@@ -36,16 +36,19 @@ We changed the deskew motion in opposite directions at 353 locations and ran poi
 
 ![Comparison with fresh ICP solutions under controlled perturbations at 353 locations](benchmarks/response.png)
 
-On the recorded trajectories, the more demanding comparison keeps the timestamp reconstruction and position smoothing identical. Below are adjacent relative errors on Retro-SLAM run A, at the original sweep end.
+For the sweep-end experiment, both estimators recover the same intermediate poses and use the same interpolation. The only change is the scan-dependent update before interpolation. On Retro-SLAM run A the adjacent errors are
 
-| Drive | Translation, control → corrected | Rotation, control → corrected |
+| Drive | Translation (mm) | Rotation (degrees) |
 | --- | ---: | ---: |
-| CountryRoad1 | 15.36 → 14.24 mm | 0.0515 → 0.0442° |
-| CountryRoad2 | 17.09 → 15.92 mm | 0.0532 → 0.0457° |
-| Suburb1 | 17.68 → 16.72 mm | 0.0888 → 0.0736° |
-| Hong Kong | 28.74 → 25.26 mm | 0.1568 → 0.1558° |
+| CountryRoad1 | 15.30 → 13.07 | 0.0401 → 0.0325 |
+| CountryRoad2 | 17.05 → 14.73 | 0.0409 → 0.0326 |
+| Suburb1 | 17.66 → 14.86 | 0.0656 → 0.0485 |
+| Hong Kong | 28.61 → 21.23 | 0.1557 → 0.1568 |
+| InnerCity1 | 13.29 → 9.79 | 0.0521 → 0.0393 |
 
-The small angular change in Hong Kong is uncertain. At the midpoint, rotation **worsens by 2.47%** on the same run. Whole-route position error changes very little. The [run tables and evaluation protocol](benchmarks/README.md) include both KISS-SLAM and Retro-SLAM, both repetitions, stronger controls and the time conventions.
+InnerCity1 was evaluated after the method was frozen. The two SLAM systems share a front end and accepted no loops on this route. A separate VGICP odometer reduced rotation error there but increased translation error by 1.93%.
+
+The angular error increases slightly in Hong Kong. Absolute trajectory error changes little. The [endpoint study](benchmarks/ENDPOINTS.md) includes both repetitions, a third registration engine, controls fitted on disjoint drives and the cases where transfer failed. The [earlier two-branch estimator](benchmarks/README.md) is still available without `--interpolate`.
 
 ### Where this fits
 

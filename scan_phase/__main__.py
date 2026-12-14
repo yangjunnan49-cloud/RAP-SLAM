@@ -4,6 +4,7 @@ import argparse
 from pathlib import Path
 import numpy as np
 from .core import correct, phase_matrix
+from .endpoint import endpoint
 
 
 def load_arrays(path, all_points):
@@ -41,13 +42,27 @@ def main():
         action="store_true",
         help="Use every raw return, skipping voxel selection",
     )
+    parser.add_argument(
+        "--interpolate",
+        action="store_true",
+        help="Interpolate corrected midpoints at the original end timestamps",
+    )
     args = parser.parse_args()
     if args.output.exists():
         parser.error("Output already exists")
     f, t, matrices = load_arrays(args.input, args.all_points)
-    poses = correct(f, matrices, t, target=args.target)
-    control = correct(f, matrices, t, target=args.target, mode="time_pos")
-    fields = dict(poses=poses, time_pos=control, matrices=matrices, target=args.target)
+    if args.interpolate:
+        if args.target != "end" or t is None:
+            parser.error("--interpolate needs --target end and epochs_ns")
+        poses = endpoint(f, matrices, t)
+        baseline = endpoint(f, np.zeros_like(matrices), t)
+        fields = dict(poses=poses, time_only=baseline, matrices=matrices, target="end")
+    else:
+        poses = correct(f, matrices, t, target=args.target)
+        control = correct(f, matrices, t, target=args.target, mode="time_pos")
+        fields = dict(
+            poses=poses, time_pos=control, matrices=matrices, target=args.target
+        )
     if t is not None:
         fields["timestamps_ns"] = t[:, 1 if args.target == "mid" else 2]
     with args.output.open("xb") as handle:

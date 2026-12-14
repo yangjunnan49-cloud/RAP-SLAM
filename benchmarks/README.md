@@ -1,4 +1,6 @@
-# Evaluation notes
+# Earlier two-branch experiment
+
+For the current sweep-end interpolation method, see the [endpoint study](ENDPOINTS.md). This page preserves the original two-branch estimates and perturbation probes.
 
 The tables contain aggregate errors for two recorded runs of each system. Each row compares estimates to observations at a specified time. Consecutive errors are correlated. A rerun of the same input is useful for assessing repeatability and does not add another route.
 

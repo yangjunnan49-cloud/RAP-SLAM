@@ -4,6 +4,8 @@ Use a continuous, approximately periodic stream from a spinning LiDAR. Each expo
 
 Install NumPy and SciPy with `python -m pip install -r scan_phase/requirements.txt`. For the two-stage voxel sampler and the optional ICP probe, install `kiss-icp==1.3.0` in the same environment. The legacy RAP pipeline has separate dependencies.
 
+The [sweep-end interpolation estimator](ENDPOINT.md) needs explicit epochs. Run it with `--interpolate`. It writes the corrected `poses` and the matched baseline `time_only`. The two use the same timestamps and one future pose. The default command still uses the earlier two-branch correction.
+
 ## Packed NPZ
 
 | Array | Shape | Meaning |
@@ -17,12 +19,13 @@ Install NumPy and SciPy with `python -m pip install -r scan_phase/requirements.t
 Rows `indptr[i]:indptr[i+1]` contain sweep i. All points and times must be finite. Alternatively supply an array of `matrices` of shape (N, 6, 6) in place of points, offsets and indptr. If epochs are omitted, the correction assumes an exact midpoint. The probe requires epochs and raw sweeps.
 
 ```sh
+python -m scan_phase recording.npz interpolated.npz --interpolate
 python -m scan_phase recording.npz corrected.npz --target end
 python -m scan_phase recording.npz midpoints.npz --target mid
 python -m scan_phase.probe recording.npz responses.csv
 ```
 
-The two trajectory commands save new poses, the matching geometry-free control `time_pos`, the matrices and the target time. The probe exports response twists in meters and radians for two symmetric perturbations. It reads the whole NPZ into memory. For longer drives use `scan_phase.probe.response` with a callback that reads one sweep at a time. Existing output paths are refused.
+Without `--interpolate`, trajectory commands save new poses, their control `time_pos`, the matrices and the target epoch. The probe exports response twists in meters and radians for two symmetric perturbations. It reads the whole NPZ into memory. For longer drives use `scan_phase.probe.response` with a callback that reads one sweep at a time. Existing output paths are refused.
 
 ## Python
 
