@@ -1,64 +1,66 @@
 # RAP-SLAM
 
-**Offline LiDAR mapping and trajectory estimation.** This repository contains the original RAP registration and pose-graph pipeline, plus a standalone experiment on correcting motion errors in exported trajectories.
+Offline LiDAR registration, mapping and scan-phase correction.
 
-[Interactive demo](#try-the-demo) · [Python interface](scan_phase/README.md) · [Measurements](benchmarks/ENDPOINTS.md) · [原版 RAP 管线与运行说明](README_legacy.md)
+[**Compare recorded sweeps**](https://github.com/yangjunnan49-cloud/RAP-SLAM/raw/refs/heads/main/demo/compare.html) · [Simulate a turn](https://github.com/yangjunnan49-cloud/RAP-SLAM/raw/refs/heads/main/demo/index.html) · [Measurements](benchmarks/comparison/) · [Python guide](scan_phase/) · [原版 RAP 使用说明](README_legacy.md)
 
-## What moves when deskew changes?
+[![A measured street corner with four cross-sections through two successive LiDAR sweeps](demo/teaser.png)](demo/README.md)
 
-A spinning LiDAR sees one side of a street before the other. If the vehicle turns more sharply than the deskew model predicts, the registration can absorb part of the error as a **position shift**. Where the early and late returns land matters as much as when they were acquired.
+*One patch of pavement, two sweeps.* The median height gap is 4.6 cm with the original motion prior and 20.5 cm when replaying the exported end poses with the current increment. Interpolating reconstructed midpoints gives 7.1 cm. Adding scan geometry brings it to 0.6 cm. This selected section uses the same 87 and 88 low returns from Odyssey InnerCity1, sweeps 619 and 620. Navigation locates the patch and places the surrounding street for context. [Source and selection](demo/README.md#recorded-sweeps)
 
-[![Interactive experiment showing a simulated street, deskew error and the matrix that maps motion changes to a rigid correction](demo/desktop.png)](demo/README.md)
+## Try it
 
-### Try the demo
+Save either HTML file and open it in a browser. Both work offline, with no server or model weights. After cloning, open [demo/compare.html](demo/compare.html) or [demo/index.html](demo/index.html).
 
-Download [the single HTML file](https://raw.githubusercontent.com/yangjunnan49-cloud/RAP-SLAM/main/demo/index.html) and open it locally, or run `open demo/index.html` on macOS after cloning. If the browser displays source, save the file as `index.html`. No server, model weights or dataset needed.
+| [Recorded sweeps](demo/README.md#recorded-sweeps) | [Synthetic street](demo/README.md#simulation) |
+| :--- | :--- |
+| [![A sliding comparison of point displacement on InnerCity1](demo/compare.png)](demo/compare.html) | [![Interactive single-sweep rigid fit under known motion](demo/desktop.png)](demo/index.html) |
+| Slide across the same returns, rotate the scene, or compare six pose estimates side by side. | Change the turn rate or first ray to see how deskew affects the fitted pose. |
 
-Choose **Turning**, change the first ray azimuth, then toggle **6 × 6 matrix** and **Mean phase**. Both fits see exactly the same returns. The simulation supplies the true motion and exact correspondences so the effect of the observation geometry can be inspected in isolation. [Model, numerical checks and mobile preview](demo/README.md)
+## Correct an exported trajectory
 
-### Run the trajectory code
+A spinning sensor sees opposite sides of a street at different times. When motion compensation is slightly wrong, rigid registration can absorb part of the distortion by shifting the fitted pose. The correction estimates that shift from the timing and geometry of one sweep.
 
-Use Python 3.10 or later. In the repository root, run the following commands in a fresh environment.
+![From timed returns and exported poses to corrected sweep ends](demo/pipeline.png)
 
-```sh
+The input is an exported trajectory with per-return times. The estimator assumes that deskew used the previous sweep increment. It needs one future pose and writes new poses without rebuilding the map or changing loop closures. The [original RAP registration and pose graph](README_legacy.md) can be used separately.
+
+Run the small synthetic example from the repository root with Python 3.10 or later.
+
+~~~sh
 python -m pip install -r scan_phase/requirements.txt
 python -m scan_phase.example sample.npz
 python -m scan_phase sample.npz corrected.npz --all-points --interpolate
 python -m unittest discover -s tests -v
-python benchmarks/endpoints.py
-```
+~~~
 
-The small example checks the file interface on deterministic synthetic data. The [recording guide](scan_phase/README.md) describes the two-stage voxel sampler, the exact array format and the optional re-registration probe.
+See the [recording guide](scan_phase/README.md) for timestamps, pose conventions, voxel sampling and a probe that repeats registration.
 
-### What the measurements show
+## What changes on real drives?
 
-We changed the deskew motion in opposite directions at 353 locations and ran point-to-map registration again for both signs. The response of the fitted pose is measurable without labeling the vehicle trajectory. The figure compares that response with the change predicted from a single raw sweep.
+**Time** interpolates reconstructed midpoints. **Phase** uses the same interpolation and adds scan geometry. Across five drives and three upstream estimators, Phase reduces both adjacent translation and rotation RMSE in 11 of 15 comparisons. Absolute trajectory error changes little. Angular error rises slightly on the Hong Kong drive.
 
-![Comparison with fresh ICP solutions under controlled perturbations at 353 locations](benchmarks/response.png)
-
-For the sweep-end experiment, both estimators recover the same intermediate poses and use the same interpolation. The only change is the scan-dependent update before interpolation. On Retro-SLAM run A the adjacent errors are
-
-| Drive | Translation (mm) | Rotation (degrees) |
+| Measurement | Time | Phase |
 | --- | ---: | ---: |
-| CountryRoad1 | 15.30 → 13.07 | 0.0401 → 0.0325 |
-| CountryRoad2 | 17.05 → 14.73 | 0.0409 → 0.0326 |
-| Suburb1 | 17.66 → 14.86 | 0.0656 → 0.0485 |
-| Hong Kong | 28.61 → 21.23 | 0.1557 → 0.1568 |
-| InnerCity1 | 13.29 → 9.79 | 0.0521 → 0.0393 |
+| Point displacement on Retro-SLAM run A, 26,619 pairs | 26.35 mm | 22.99 mm |
+| Adjacent translation on 15 reset KISS-ICP clips | 18.76 mm | 13.93 mm |
+| Adjacent rotation on those clips | 0.0852° | 0.0842° |
 
-InnerCity1 was evaluated after the method was frozen. The two SLAM systems share a front end and accepted no loops on this route. A separate VGICP odometer reduced rotation error there but increased translation error by 1.93%.
+The clip comparison scores indices 8–95. Native CT-ICP gives 18.15 mm and 0.1210° on that window. Including startup reverses the translation ranking. [Per-clip scores and startup analysis](benchmarks/comparison/start/README.md)
 
-The angular error increases slightly in Hong Kong. Absolute trajectory error changes little. The [endpoint study](benchmarks/ENDPOINTS.md) includes both repetitions, a third registration engine, controls fitted on disjoint drives and the cases where transfer failed. The [earlier two-branch estimator](benchmarks/README.md) is still available without `--interpolate`.
+![Adjacent errors relative to CT-ICP for each clip and as the first scored sweep changes](benchmarks/ct-comparison.png)
 
-### Where this fits
+The [comparison tables](benchmarks/comparison/) cover 18 trajectory estimators, five registration front ends, native CT-ICP and a surface check without navigation. The [endpoint study](benchmarks/ENDPOINTS.md) reports both runs and the held-out drive. The [earlier analysis](benchmarks/README.md) includes controlled deskew perturbations at 353 locations.
 
-| Component | Role |
-| --- | --- |
-| [scan_phase](scan_phase/) | Reads raw returns, their timestamps and exported end poses. Writes a corrected trajectory without rebuilding the upstream map. |
-| [demo](demo/) | Self-contained browser experiment with adjustable scan timing and motion. |
-| [rap_slam](rap_slam/) | Original offline pipeline with keyframes, place recognition, RAP registration and graph optimization. |
-| [scripts](scripts/) and [ros2](ros2/) | Original tools and integration code. See the [archived project guide](README_legacy.md) for their environment and data layout. |
+~~~sh
+python benchmarks/endpoints.py
+python benchmarks/comparison/verify.py
+~~~
 
-The correction assumes the previous scan increment was used for motion compensation. Its local calculation needs one future pose. A graph-optimized input can already depend on the full drive. The correction changes the pose readout only. It is independent of the RAP model and does not update loop closures.
+## Data and references
 
-The experiments build on [KISS-ICP](https://github.com/PRBonn/kiss-icp), [KISS-SLAM](https://github.com/PRBonn/kiss-slam) and [Retro-SLAM](https://arxiv.org/abs/2607.13516). [VICET](https://arxiv.org/abs/2308.13694) describes the related coupling between pose and within-sweep motion. Raw scans, navigation files and pretrained weights are distributed by their respective providers.
+The display samples, street views and pipeline illustration use [Odyssey](https://odyssey.uni-goettingen.de/download/), by Aaron Kurda, Simon Steuernagel, Lukas Jung and Marcus Baum, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We cropped, subsampled, transformed and colored the data. [Attribution and modifications](demo/README.md#data-sources) · [Odyssey paper](https://doi.org/10.1177/02783649261495584)
+
+The Hong Kong results use [UrbanV2X](https://polyu-taslab.github.io/UrbanV2X/download/) by PolyU TAS Lab, [Qin et al.](https://doi.org/10.1109/ITSC60802.2025.11423762). The public viewer contains Odyssey scenes only.
+
+The experiments build on [KISS-ICP](https://github.com/PRBonn/kiss-icp), [KISS-SLAM](https://github.com/PRBonn/kiss-slam), [Retro-SLAM](https://arxiv.org/abs/2607.13516), [small_gicp](https://github.com/koide3/small_gicp) and [CT-ICP](https://github.com/jedeschaud/ct_icp). [VICET](https://arxiv.org/abs/2308.13694) describes the related coupling between pose and within-sweep motion.

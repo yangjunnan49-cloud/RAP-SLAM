@@ -7,168 +7,138 @@
 <meta name="description" content="An interactive, synthetic spinning LiDAR experiment illustrating the link between return timing and rigid pose bias.">
 <title>Scan-phase correction · RAP-SLAM</title>
 <style>
-:root{--ink:#142e44;--muted:#485f70;--teal:#007f79;--dark:#006865;--rust:#c55329;--rust-text:#ac4421;--line:#c9d5d7;--soft:#e4ebec;--paper:#fff;--wash:#f5f9f8;--pale:#e6f2ef;--serif:Georgia,'Times New Roman',serif;--sans:'Avenir Next','Segoe UI','Helvetica Neue',Helvetica,sans-serif;--mono:'SFMono-Regular',Menlo,Consolas,'Liberation Mono',monospace}
+:root{--ink:#162321;--muted:#51605f;--teal:#00756b;--rust:#ad5236;--line:#d6dedc;--pale:#eff7f5;--serif:Georgia,"Times New Roman",serif;--mono:Menlo,Consolas,monospace}
 *{box-sizing:border-box}
-body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.52 var(--sans);font-variant-numeric:tabular-nums}
-button,input{font:inherit;color:inherit}
-button,summary{cursor:pointer}
-button{border:0;background:none;padding:0}
-button:hover{color:var(--dark);background:var(--pale)}
-:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
-button:disabled{opacity:.45;cursor:default}
+body{margin:0;background:white;color:var(--ink);font:14px/1.48 "Helvetica Neue",Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}
+button,input{color:inherit;font:inherit}
+button,a,summary{cursor:pointer}
+button{background:none;border:none;padding:0}
+button:hover,a:hover,summary:hover{color:var(--teal)}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
 svg{vertical-align:middle;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.6}
-.shell{width:min(1340px,92%);margin:auto}
-.mast,.brand,.ratio,.line,.tools,.case,.figurehead,.scrub,.legend,.eqhead,.note,.barhead{display:flex;align-items:center}
-.mast,.line,.figurehead,.eqhead,.barhead{justify-content:space-between}
-.mast{height:63px;border-bottom:1px solid var(--ink)}
-.brand{gap:11px;font-weight:750;font-size:18px;letter-spacing:.06em}
-.brand svg{width:32px;height:32px;color:var(--teal)}
-.tag,.small,.caption,.eyebrow,.figurehead,.axes,.matrix button,.mono,.ticklabel{font-family:var(--mono);font-variant-numeric:tabular-nums}
-.tag,.eyebrow,.figurehead{font-size:11px;font-weight:bold;letter-spacing:.105em;text-transform:uppercase}
-.tag{color:var(--muted)}
-.tag strong{color:var(--dark)}
-.intro{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:20px;padding:25px 0 24px}
-h1,h2,p,h3,figure{margin:0}
-h1,h2{font-family:var(--serif);font-weight:400;line-height:1.06;letter-spacing:-.035em}
-h1{font-size:clamp(39px,4.4vw,64px)}
-h2{font-size:28px}
-.intro p{font-size:16px;color:var(--muted);margin-top:9px;max-width:860px}
-.help{display:flex;align-items:center;gap:8px;color:var(--dark);font-size:14px;font-weight:650;text-decoration:none;white-space:nowrap;border-bottom:1px solid var(--teal);padding:4px 0}
-.help:hover{color:var(--ink)}
-.board{border-top:2px solid var(--ink);border-bottom:1px solid var(--ink);display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,29%,368px)}
-.lab{min-width:0;display:flex;flex-direction:column}
-.figurehead{height:52px;gap:10px;color:var(--muted);padding-right:18px}
-.figurehead b{color:var(--teal);margin-right:9px}
+h1,h2,h3,p,figure{margin:0}
+h1,h2{font:normal 27px/1.2 var(--serif);letter-spacing:-.04em}
+h1{font-size:34px}
+h3{font-size:14px}
+.shell{width:min(92%,1390px);margin:auto}
+.mast,.line,.tools,.case,.figurehead,.scrub,.legend,.results,.comparison,.description,.footer,summary{display:flex;align-items:center}
+.mast,.line,.figurehead,.description,.footer,summary{justify-content:space-between}
+.mast{min-height:58px;border-bottom:1.35px solid var(--ink);position:relative}
+.brand{font:bold 21px/1.22 var(--serif);letter-spacing:-.04em}
+.tag{text-transform:uppercase;font-size:11px;font-weight:600;letter-spacing:.13em;color:var(--teal);position:absolute;left:50%;transform:translateX(-50%)}
+.help{font-size:13px;text-decoration:none;color:var(--muted);display:flex;align-items:center;gap:7px}
+.help svg{width:16px;height:16px}
+.board{display:grid;grid-template-columns:minmax(0,1fr) clamp(310px,28%,375px);gap:clamp(21px,3vw,54px);padding:26px 0 22px}
+.lab{display:flex;flex-direction:column;min-width:0}
+.figurehead{gap:12px;min-height:42px}
+#hitCount{display:block;font-size:13px;color:var(--muted);font-weight:400;margin-top:4px}
 .tools{gap:3px}
-.tools button{font:600 12px var(--sans);letter-spacing:0;min-height:32px;padding:5px 10px;border-radius:3px;display:grid;place-items:center;white-space:nowrap}
-.tools button[aria-pressed=true]{background:var(--pale);color:var(--dark)}
-.tools button.icon,.icon{width:32px;height:32px;padding:0;border-radius:3px;display:grid;place-items:center}
-.tools .divider{width:1px;height:18px;background:var(--line);margin:0 4px}
-.icon svg,.help svg{width:18px;height:18px}
-.stage{min-height:350px;position:relative;flex:1;isolation:isolate;overflow:hidden;cursor:grab;margin-right:16px;background:var(--wash);touch-action:none}
+.tools button{font-size:13px;min-height:32px;padding:4px 10px;border-radius:3px}
+.tools button[aria-pressed=true]{background:var(--pale);color:var(--teal);font-weight:600}
+.tools .icon{width:32px;padding:0;color:var(--muted)}
+.tools svg{width:17px;height:17px}
+.tools button:hover{background:var(--pale)}
+.divider{width:1px;height:16px;background:var(--line);margin:0 4px}
+.stage{min-height:360px;position:relative;flex:1;isolation:isolate;overflow:hidden;cursor:grab;touch-action:none;margin-top:6px}
 .stage.drag{cursor:grabbing}
-#plot{display:block;position:absolute;inset:0;width:100%;height:100%}
-.reticle{position:absolute;height:12px;width:12px;pointer-events:none;color:var(--muted);opacity:.55}
-.reticle:nth-of-type(1){left:0;top:0;border-top:1px solid;border-left:1px solid}
-.reticle:nth-of-type(2){right:0;top:0;border-top:1px solid;border-right:1px solid}
-.reticle:nth-of-type(3){left:0;bottom:0;border-bottom:1px solid;border-left:1px solid}
-.reticle:nth-of-type(4){right:0;bottom:0;border-bottom:1px solid;border-right:1px solid}
-.axes{position:absolute;top:14px;left:15px;color:var(--muted);font-size:11px;pointer-events:none;line-height:1.5}
-.axes b{display:block;color:var(--ink);font-size:13px}
-.colorpicker{position:absolute;right:12px;bottom:13px;display:flex;align-items:center;gap:7px;background:var(--paper);border:1px solid var(--line);padding:7px 9px;font:600 11px var(--sans);border-radius:3px}
-.ramp{background:linear-gradient(90deg,var(--ink),var(--teal),var(--rust));width:30px;height:6px;display:inline-block}
-.colorpicker[aria-pressed=true]{color:var(--dark);border-color:var(--teal)}
-.scrub{height:58px;gap:13px;margin-right:16px}
-.play{background:var(--ink);color:var(--paper);width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex-shrink:0}
-.play:hover{background:var(--dark);color:var(--paper)}
-.play svg{width:17px;height:17px;fill:currentColor;stroke-width:1}
-.scrub .label{white-space:nowrap;font-size:13px;font-weight:600}
-.scrub .mono{font-size:12px;font-weight:bold;min-width:60px;text-align:right}
+#plot{position:absolute;inset:0;width:100%;height:100%}
+.colorpicker{position:absolute;right:2px;bottom:8px;display:flex;align-items:center;gap:8px;background:white;border:1px solid var(--line);border-radius:3px;padding:6px 9px;font-size:12px}
+.ramp{background:linear-gradient(90deg,var(--ink),var(--teal),var(--rust));width:34px;height:6px}
+.colorpicker[aria-pressed=true]{color:var(--teal);border-color:var(--teal)}
+.scrub{height:47px;gap:14px;font-size:13px}
+.play{background:var(--teal);color:white;width:33px;height:33px;border-radius:50%;display:grid;place-items:center;flex:none}
+.play:hover{background:var(--ink);color:white}
+.play svg{width:16px;height:16px;fill:currentColor;stroke-width:1}
+.scrub .label{white-space:nowrap}
+#elapsed{min-width:60px;text-align:right;color:var(--teal);font-weight:500}
 .scrub input{flex:1;min-width:25px}
-input[type=range]{appearance:none;-webkit-appearance:none;background:transparent;padding:0;margin:0;width:100%;height:24px;cursor:pointer;--progress:0%}
+input[type=range]{appearance:none;-webkit-appearance:none;background:transparent;padding:0;margin:0;display:block;width:100%;height:26px;cursor:pointer;--progress:0%}
 input[type=range]::-webkit-slider-runnable-track{height:3px;background:linear-gradient(to right,var(--teal) var(--progress),var(--line) var(--progress))}
 input[type=range]::-moz-range-track{height:3px;background:linear-gradient(to right,var(--teal) var(--progress),var(--line) var(--progress))}
-input[type=range]::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:14px;height:14px;background:var(--paper);border:2px solid var(--teal);margin-top:-5.5px;border-radius:50%}
-input[type=range]::-moz-range-thumb{width:11px;height:11px;background:var(--paper);border:2px solid var(--teal);border-radius:50%}
-input[type=range]:hover::-webkit-slider-thumb{background:var(--pale)}
-.description{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted);padding:0 16px 15px 0}
-.description span:last-child{text-align:right}
-.controls{border-left:1px solid var(--line);padding:19px 0 17px clamp(18px,2.2vw,32px)}
-.reset{font-size:13px;color:var(--dark);font-weight:600;padding:3px 0}
-.reset svg{width:14px;height:14px;margin-right:5px}
-.case{margin:15px 0 14px;border:1px solid var(--line);border-radius:3px}
-.case button{flex:1;height:34px;font-size:13px;font-weight:600}
-.case button+button{border-left:1px solid var(--line)}
-.case [aria-pressed=true]{color:var(--paper);background:var(--ink)}
-.ctrl{margin:9px 0}
-.ctrl label{font-size:14px;font-weight:600}
-.ctrl output{color:var(--dark);font:600 14px var(--mono)}
-.ctrl input{display:block}
-.note{font-size:12px;line-height:1.45;color:var(--muted)}
-.stats{border-top:1px solid var(--ink);margin-top:17px;padding-top:14px}
-.stats h2{font-size:24px}.selector{margin:10px 0 0}.selector button{height:30px;font-weight:550;font-size:12px}.selector [aria-pressed=true]{background:var(--dark)}
-table{width:100%;border-collapse:collapse;margin-top:8px}
-th{font-weight:500;font-size:12px;color:var(--muted)}
-td,th{text-align:right;white-space:nowrap;padding:6px 0}
-td:first-child,th:first-child{text-align:left}
-td{border-top:1px solid var(--soft);font-size:13px;font-weight:650}
-td:not(:first-child){font:600 15px var(--mono);letter-spacing:-.045em}
-tr.before{color:var(--rust-text)}
-tr.after{color:var(--dark)}
-.dot{display:inline-block;vertical-align:middle;width:8px;height:8px;border-radius:50%;background:var(--rust);margin-right:6px}
-.dot.fix{border-radius:0;background:var(--teal);transform:rotate(45deg)}
-.stats .note{margin-top:9px}
-.explain{display:grid;grid-template-columns:1.05fr 1fr 1.12fr;gap:clamp(24px,3vw,49px);padding:26px 0 31px}
-.eyebrow{color:var(--dark);margin-bottom:10px;display:flex;align-items:center;gap:10px}
-.eyebrow::after{display:block;content:"";height:1px;background:var(--line);flex:1}
-.explain p,.theory p{color:var(--muted);font-size:14px;line-height:1.55}
-.explain strong,.theory strong{color:var(--ink)}
-#inset{display:block;width:100%;height:147px;margin-top:7px;background:var(--wash)}
-.legend{font-size:12px;gap:15px;color:var(--muted);flex-wrap:wrap;margin-top:6px}
-.legend span{display:inline-flex;align-items:center}
-.legend .target{font:bold 17px/12px var(--mono);padding-right:4px}
-.matrix{display:grid;grid-template-columns:22px repeat(6,1fr);gap:2px;margin:8px 0;align-items:center;max-width:352px}
-.matrix button{font-size:10px;padding:4px 0;height:23px;border-radius:1px;line-height:1;letter-spacing:-.045em}
-.matrix button[aria-pressed=true]{outline:2px solid var(--ink);z-index:1}
-.matrix .ticklabel{text-align:center;color:var(--muted);font-size:11px}
-#cell{font:12px/1.5 var(--mono);color:var(--ink);min-height:37px;border-left:2px solid var(--teal);padding-left:8px}
-.math{font:italic 21px/1.5 var(--serif);display:block;color:var(--ink);margin:10px 0}
-.callout{border-left:2px solid var(--rust);padding:2px 0 2px 12px;margin-top:13px}
-.theory{border-top:1px solid var(--ink);padding-bottom:12px}
-summary{display:flex;align-items:center;justify-content:space-between;list-style:none;font:24px/1.25 var(--serif);padding:15px 0}
+input[type=range]::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:13px;height:13px;background:white;box-shadow:0 0 0 1px white;border:2px solid var(--teal);margin-top:-5px;border-radius:50%}
+input[type=range]::-moz-range-thumb{width:10px;height:10px;background:white;border:2px solid var(--teal);border-radius:50%}
+.description,.note{font-size:12px;color:var(--muted)}
+.description{margin-top:4px}
+.controls{min-width:0}
+.stats{padding:4px 0 22px;border-bottom:1px solid var(--line);margin-bottom:22px}
+.case{margin:15px 0 18px;gap:1px;background:#f1f4f3;padding:3px;border-radius:4px}
+.case button{flex:1;height:31px;font-size:13px;min-width:0;border-radius:3px}
+.case [aria-pressed=true]{background:white;color:var(--ink);font-weight:600;box-shadow:0 1px 3px #1529261c}
+.selector [aria-pressed=true]{background:var(--teal);color:white;box-shadow:none}
+.comparison{justify-content:space-between;gap:8px}
+.comparison>div{flex:1;min-width:0}
+.comparison .arrow{font:24px/1 var(--serif);color:#899692}
+.comparison p{font-size:13px}
+.comparison strong{display:block;white-space:nowrap;font:normal clamp(35px,2.85vw,42px)/1.34 var(--serif);letter-spacing:-.04em}
+.comparison small{font:normal 15px/1.15 "Helvetica Neue",Helvetica,sans-serif;letter-spacing:0}
+.comparison .angle{font-size:14px}
+.after{color:var(--teal);text-align:right}
+.before .angle,.before p{color:var(--muted)}
+.stats .note{margin-top:16px}
+.reset{font-size:13px;color:var(--teal);padding:5px 0}
+.reset svg,.download svg{width:15px;height:15px;margin-right:6px}
+.ctrl{margin-bottom:9px}
+.ctrl label,.ctrl output{font-size:14px}
+.ctrl output{font-weight:500;color:var(--teal)}
+.theory{border-top:1px solid var(--line)}
+summary{list-style:none;padding:17px 0;font:normal 19px/1.25 var(--serif);letter-spacing:-.025em}
 summary::-webkit-details-marker{display:none}
-summary::after{content:"+";font:22px var(--mono);color:var(--dark)}
+summary::after{content:"+";font:normal 21px/1 var(--serif);color:var(--teal)}
 details[open] summary::after{content:"−"}
-.methodgrid{display:grid;grid-template-columns:1fr 1fr;gap:15px 35px;margin-bottom:18px}
-.methodgrid h3{font-size:14px;margin-bottom:4px}
-.footer{padding:13px 0 20px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:space-between;font-size:12px;color:var(--muted)}
-.download{color:var(--dark);font-size:13px;font-weight:600;padding:4px 0}
-.download svg{width:15px;height:15px;margin-right:6px}
+.explain{display:grid;grid-template-columns:1fr 1fr 1.12fr;gap:32px;margin:8px 0 24px}
+.explain p{font-size:13px;color:var(--muted);margin:8px 0 13px}
+.math{display:block;font:italic 20px/1.4 var(--serif);margin-top:16px}
+#inset{display:block;width:100%;height:154px;background:#f7faf9}
+.legend{gap:14px;font-size:12px;margin-top:7px}
+.dot{display:inline-block;width:7px;height:7px;background:var(--rust);border-radius:50%;margin-right:5px}
+.dot.fix{border-radius:0;transform:rotate(45deg);background:var(--teal)}
+.matrix{display:grid;grid-template-columns:20px repeat(6,minmax(0,1fr));gap:2px;align-items:center;margin-top:6px}
+.matrix button,.ticklabel,#cell{font:11px/1.3 var(--mono)}
+.matrix button{height:27px;letter-spacing:-.05em}
+.matrix [aria-pressed=true]{outline:2px solid var(--ink);z-index:1}
+.ticklabel{text-align:center;color:var(--muted)}
+#cell{margin-top:9px}
+.download{color:var(--teal);font-weight:500;font-size:13px}
+.footer{border-top:1px solid var(--line);font-size:12px;color:var(--muted);padding:16px 0 24px}
 .hidden{display:none!important}
-@media(max-width:1000px){
-.shell{width:94%}.intro p{font-size:14px}.board{grid-template-columns:minmax(0,1fr) 288px}
-.description{font-size:11px}.intro{padding:20px 0}.explain{gap:20px}.matrix button{font-size:9px}
-td:not(:first-child){font-size:14px}
+@media(max-width:1050px){
+ .board{gap:24px}.shell{width:94%}.explain{gap:16px;grid-template-columns:1fr 1fr 1.2fr}.matrix button{font-size:10px}
+ .tools button{padding:3px 8px}.description{font-size:11px}
 }
-@media(max-width:800px){
-.shell{width:92%}.intro{display:block}.intro .help{display:none}.intro p{margin-top:7px}
-.board{display:flex;flex-direction:column}.stage,.scrub{margin:0}.stage{min-height:0;flex:none;height:clamp(270px,65vw,415px)}
-.figurehead{padding:0}.description{padding-right:0}
-.controls{border-top:1px solid var(--ink);border-left:none;padding:16px 0;display:grid;grid-template-columns:1fr 1fr;gap:20px}
-.stats{margin-top:0;border:0;padding:0}.stats h2{font-size:25px}
-.explain{grid-template-columns:1fr 1fr}.explain article:first-child{grid-column:1/-1}.matrix button{font-size:11px}
+@media(max-width:870px){
+ .board{display:block;padding:18px 0}.shell{width:92%}.tag{display:none}
+ .stage{height:clamp(250px,55vw,415px);min-height:0;flex:none}
+ .controls{display:grid;grid-template-columns:1fr 1fr;gap:24px;border-top:1px solid var(--line);margin-top:19px;padding-top:17px}
+ .stats{margin:0;padding:0;border:0}.explain{grid-template-columns:1fr 1fr;gap:18px}.explain article:first-child{grid-column:1/-1}
+ .comparison strong{font-size:32px}h1{font-size:29px}
 }
-@media(max-width:620px){
-.mast{height:49px}.brand{font-size:15px;gap:7px}.brand svg{width:26px;height:26px}.tag{font-size:10px;letter-spacing:.06em}
-.tag span{display:none}h1{font-size:clamp(30px,8.6vw,48px)}.intro{padding:15px 0}
-.figurehead{font-size:10px;letter-spacing:.045em;height:44px;gap:4px}.figurehead b{margin-right:5px}
-.tools{gap:1px}.tools button{padding:4px 8px}.tools .divider{margin:0 2px}
-.axes{font-size:10px;left:10px;top:10px}.axes b{font-size:11px}.colorpicker{right:8px;bottom:9px}
-.scrub{height:49px;gap:10px}.scrub .label{font-size:12px}.scrub .mono{min-width:52px}.description{font-size:11px;gap:5px;padding-bottom:12px}.description span:last-child{max-width:53%}
-.controls,.explain,.methodgrid{display:block}.ctrl{margin:10px 0}.ctrl input{height:27px}
-.stats{border-top:1px solid var(--line);padding-top:15px;margin-top:15px}
-.controls h2{font-size:24px}.explain{padding:19px 0}.explain article+article{margin-top:22px}.explain p,.theory p{font-size:14px}
-.methodgrid article+article{margin-top:14px}summary{font-size:22px}.footer{display:grid;gap:3px}.matrix{max-width:none}.matrix button{height:31px;font-size:11px}
+@media(max-width:660px){
+ .mast{min-height:48px}.brand{font-size:17px}.tag{display:block;position:static;transform:none;font-size:9px;letter-spacing:.075em}.help{display:none}
+ .figurehead{gap:4px}h1{font-size:25px}h2{font-size:23px}.tools{gap:0}.tools button{font-size:12px;padding:3px 7px}.tools .icon{width:30px}.divider{margin:0 1px}
+ #hitCount{font-size:12px}.stage{height:clamp(216px,64vw,355px)}
+ .board{padding-top:14px}.scrub{gap:9px;height:43px}.description{font-size:11px}
+ .colorpicker{font-size:11px;padding:5px 7px;bottom:5px}.ramp{width:26px}
+ .controls,.explain{display:block}.controls{margin-top:14px;padding-top:15px}
+ .comparison strong{font-size:35px}.case{margin:12px 0 14px}.stats{margin-bottom:15px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+ .stats .note{margin-top:10px}.ctrl{margin-bottom:6px}.explain article+article{margin-top:17px}.matrix button{height:32px}
+ .footer{font-size:11px;gap:14px}.footer span:last-child{text-align:right}
 }
-@media(max-width:365px){.tools button.icon{width:27px}.figurehead b{display:none}.scrub .label{display:none}}
-@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+@media(max-width:385px){h1{font-size:21px}.brand{font-size:15px}.tag{font-size:8px}.description span:last-child{display:none}.tools .icon{width:26px}.comparison strong{font-size:30px}.tools button{padding:3px 6px}.matrix button{font-size:9px}}
 </style>
 </head>
 <body>
 <div class="shell">
 <header class="mast">
- <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="14"/><circle cx="18" cy="18" r="8"/><path d="M18 1v6m0 22v6M1 18h6m22 0h6M18 18l11-12"/><path d="M18 18L28 7a15 15 0 0 1 5 12z" fill="currentColor" opacity=".2"/><circle cx="18" cy="18" r="2.2" fill="currentColor"/></svg>RAP-SLAM</div>
- <div class="tag"><span>Spinning LiDAR &nbsp; / &nbsp; </span><strong>Oracle simulation</strong></div>
+ <div class="brand">Scan-Phase Correction</div>
+ <div class="tag">Synthetic LiDAR</div>
+ <a class="help" id="how" href="#method">How it works <svg viewBox="0 0 24 24"><path d="M12 4v16m-6-6 6 6 6-6"/></svg></a>
 </header>
 <main>
-<section class="intro">
- <div><h1>Scan-phase correction</h1><p>A laser measures one direction at a time. See how an outdated motion estimate shifts the fitted sensor pose.</p></div>
- <a class="help" href="#method" id="how">How it works <svg viewBox="0 0 24 24"><path d="M12 4v16m-6-6 6 6 6-6"/></svg></a>
-</section>
 <section class="board" aria-label="Simulation and controls">
  <figure class="lab">
  <div class="figurehead">
-  <div><b>01</b>Synthetic street</div>
+  <div><h1>One sweep</h1><span id="hitCount"></span></div>
   <div class="tools">
    <button id="orbit" aria-pressed="true">3D</button><button id="top" aria-pressed="false">Plan</button><span class="divider"></span>
    <button class="icon" id="minus" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
@@ -178,18 +148,31 @@ td:not(:first-child){font-size:14px}
  </div>
  <div class="stage" id="stage" tabindex="0" role="group" aria-label="Rotatable synthetic LiDAR scene. Use the arrow keys to rotate, plus and minus to zoom, and Home to reset.">
   <canvas id="plot" aria-label="True simulated return positions and sensor path"></canvas>
-  <i class="reticle"></i><i class="reticle"></i><i class="reticle"></i><i class="reticle"></i>
-  <div class="axes"><b id="hitCount"></b>40 beams · 10 Hz</div>
+
   <button class="colorpicker" id="phaseColor" aria-pressed="false" title="Color echoes by acquisition time"><span class="ramp"></span><span id="colorLabel">Color by phase</span></button>
  </div>
  <div class="scrub">
  <button class="play" id="play" aria-label="Play one sweep" title="Play one sweep"><svg id="playIcon" viewBox="0 0 24 24"><path d="m7 4 12 8-12 8z"/></svg><svg class="hidden" id="pauseIcon" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg></button>
  <label class="label" for="time">Scan time</label><input id="time" type="range" min="0" max="100" step=".1" value="68" aria-label="Instant within the scan, milliseconds"><output id="elapsed" class="mono" for="time"></output>
  </div>
- <figcaption class="description"><span id="plotHint">Drag to orbit · Zoom with ±</span><span>True hits · 100 ms · 40× slower</span></figcaption>
+ <figcaption class="description"><span id="plotHint">Drag to rotate · Scroll or pinch to zoom</span><span>100 ms · 40× slower</span></figcaption>
  </figure>
- <aside class="controls" aria-label="Motion settings and fitted pose error">
-  <div>
+ <aside class="controls" aria-label="Pose error and motion settings">
+  <section class="stats">
+   <h2>Midpoint error</h2>
+   <div class="case selector" role="group" aria-label="Correction operator">
+    <button id="full" aria-pressed="true">6 × 6 matrix</button>
+    <button id="mean" aria-pressed="false">Mean phase</button>
+   </div>
+
+   <div class="comparison" aria-live="polite" aria-atomic="true">
+    <div class="before"><p>Rigid fit</p><strong id="pos0"></strong><span class="angle" id="rot0"></span></div>
+    <span class="arrow" aria-hidden="true">→</span>
+    <div class="after"><p>Corrected</p><strong id="pos1"></strong><span class="angle" id="rot1"></span></div>
+   </div>
+   <p class="note">Known motion and exact point matches.</p>
+  </section>
+  <section>
    <div class="line"><h2>Motion</h2><button class="reset" id="reset"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M4 10a8.5 8.5 0 1 1 1 8"/></svg>Reset</button></div>
    <div class="case" role="group" aria-label="Example motions">
     <button data-case="steady">Steady</button><button data-case="brake">Braking</button><button data-case="turn">Turning</button>
@@ -197,56 +180,37 @@ td:not(:first-child){font-size:14px}
    <div class="ctrl"><div class="line"><label for="speed">Current speed</label><output class="mono" for="speed" id="speedV"></output></div><input id="speed" type="range" min="2" max="18" step=".5" value="7"></div>
    <div class="ctrl"><div class="line"><label for="yaw">Yaw rate</label><output class="mono" for="yaw" id="yawV"></output></div><input id="yaw" type="range" min="-50" max="50" step="1" value="25"></div>
    <div class="ctrl"><div class="line"><label for="start">First ray azimuth</label><output class="mono" for="start" id="startV"></output></div><input id="start" type="range" min="0" max="360" step="1" value="25"></div>
-   <p class="note">Deskew assumes the previous motion of 10 m/s straight ahead. Each setting holds for one sweep.</p>
-  </div>
-  <section class="stats" aria-live="polite">
-   <h2>Midpoint error</h2>
-   <div class="case selector" role="group" aria-label="Correction operator">
-    <button id="full" aria-pressed="true">6 × 6 matrix</button>
-    <button id="mean" aria-pressed="false">Mean phase</button>
-   </div>
-   <table aria-label="Error magnitudes relative to the known midpoint pose">
-    <thead><tr><th>Pose</th><th>Position</th><th>Rotation</th></tr></thead>
-    <tbody><tr class="before"><td><i class="dot"></i>Rigid fit</td><td id="pos0"></td><td id="rot0"></td></tr>
-    <tr class="after"><td><i class="dot fix"></i>Corrected</td><td id="pos1"></td><td id="rot1"></td></tr></tbody>
-   </table>
-   <p class="note">Full sweep with known motion and exact matches. Switch to mean phase to omit point geometry.</p>
+
+   <p class="note">Deskew assumes straight motion at 10 m/s.</p>
   </section>
  </aside>
 </section>
-<section class="explain" aria-label="How the phase operator affects pose">
- <article>
-  <div class="eyebrow">02 &nbsp; Bias in the fit</div>
-  <p>Each return carries a time offset. When deskew uses the wrong motion, the rigid fit absorbs some of that mismatch. Changing the first ray redistributes the error across the street.</p>
-  <span class="math">δ = A (ξ − ξ₀)</span>
-  <p>The operator <strong>A</strong> maps a one-sweep motion mismatch to a six-axis pose correction.</p>
-  <p class="callout"><strong>Oracle input.</strong> We know the simulated motion ξ. On a real trajectory the method estimates motion from neighboring poses.</p>
- </article>
- <article>
-  <div class="eyebrow">03 &nbsp; Horizontal error</div>
-  <canvas id="inset" aria-label="Fitted and corrected horizontal offsets in millimeters from the true midpoint"></canvas>
-  <div class="legend"><span><b class="target">+</b>Truth</span><span><i class="dot"></i>Fit</span><span><i class="dot fix"></i>Corrected</span></div>
-  <p style="margin-top:9px">The plot shows only the forward and lateral offsets. The table includes all three axes.</p>
- </article>
- <article>
-  <div class="eyebrow">04 &nbsp; Active matrix</div>
-  <p>Choose a value. Columns are motion inputs and rows are pose outputs. Orange indicates a negative sign.</p>
-  <div class="matrix" id="matrix" role="group" aria-label="Six by six phase matrix"></div>
-  <div id="cell" aria-live="polite"></div>
- </article>
-</section>
 <details id="method" class="theory">
  <summary>Model and assumptions</summary>
- <div class="methodgrid">
-  <article><h3>One revolution</h3><p>The sensor travels along its local +x axis and turns about +z. We cast 720 columns of 40 beams from −22° to +29° elevation, including both sweep endpoints. The static street has ground, walls and obstacles. The horizontal range cutoff is 27 m. The orange pointer indicates azimuth and the teal ring marks the moving sensor. The normalized time s runs from −½ to +½. A raw return p has true midpoint coordinates Exp(s ξ) p. The sweep lasts 0.1 s, so ξ contains 0.1 times the speed in meters and 0.1 times the yaw rate in radians.</p></article>
-  <article><h3>How the bias is measured</h3><p>Deskew places that return at Exp(s ξ₀) p, where ξ₀ is the previous motion. A least-squares rigid registration matches those positions to their known true hits. Let E map deskewed points to true midpoint coordinates. Its translation norm and rotation angle measure the fitted pose error because the true midpoint pose is identity.</p></article>
-  <article><h3>First-order prediction</h3><p>For each raw return form J = [ I, −[p]× ], where [p]× describes cross product with p. Accumulate H = Σ JᵀJ and G = Σ s JᵀJ. Solve H A = −G. The corrected pose is E Exp(δ). The sign compensates for the rigid offset absorbed by the fit. A single rigid correction cannot remove the remaining distortion within a sweep. The mean-phase control replaces A with −mean(s) I and keeps the same correspondences and fit.</p></article>
-  <article><h3>Scope of this simulation</h3><p>All valid returns receive equal weight. No sensor noise, voxel sampling, correspondence search, graph optimization or trajectory smoothing is modeled. The motion changes between sweeps and stays constant within this sweep. The scene shows true hits and the moving sensor. Scrubbing changes only the illustration. All errors are deterministic synthetic measurements.</p></article>
+ <div class="explain">
+  <article>
+   <h3>How the fit shifts</h3>
+   <p>The sensor measures each direction at a different time. Deskew uses the previous motion ξ₀. A rigid fit aligns those points to the true hits, absorbing part of the motion mismatch.</p>
+   <span class="math">δ = A (ξ − ξ₀)</span>
+   <p>The matrix predicts a pose correction from the true motion ξ. Mean phase uses only the average firing time. The simulation supplies exact matches and omits noise, voxel sampling and trajectory smoothing.</p>
+   <button class="download" id="save"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Download numeric example (JSON)</button>
+  </article>
+  <article>
+   <h3>Horizontal offset</h3>
+   <p>The plot shows the forward and lateral components. Position error above includes height.</p>
+   <canvas id="inset" aria-label="Fitted and corrected horizontal offsets in millimeters from the true midpoint"></canvas>
+   <div class="legend"><span>+ Truth</span><span><i class="dot"></i>Fit</span><span><i class="dot fix"></i>Corrected</span></div>
+  </article>
+  <article>
+   <h3>Response matrix</h3>
+   <p>Select a value. Columns are motion inputs and rows are pose outputs.</p>
+   <div class="matrix" id="matrix" role="group" aria-label="Six by six phase matrix"></div>
+   <div id="cell" aria-live="polite"></div>
+  </article>
  </div>
- <button class="download" id="save"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Download numeric example (JSON)</button>
 </details>
 </main>
-<footer class="footer"><span>RAP-SLAM &nbsp; / &nbsp; Scan-phase correction</span><span>Fully synthetic · Computed locally in your browser</span></footer>
+<footer class="footer"><span>RAP-SLAM</span><span>Single-sweep simulation · Runs offline</span></footer>
 </div>
 <script>
 'use strict';
@@ -425,10 +389,10 @@ function simulate(speed,yaw,start,meanOnly=false){
 }
 let model,view,angle=.44,pitch=.50,zoom=1,phase=false,playing=false,epoch,selected=5,meanOnly=false,playFromStart=true;
 const back=document.createElement('canvas');
-const palette=['#73979b','#14566b','#91bdc3','#0e3345','#008b83','#bb552e','#557881'];
+const palette=['#728781','#284641','#9daea9','#152d2b','#00756b','#aa5435','#6f8983'];
 const countFmt=new Intl.NumberFormat('en-US');
 const rgbRamp=Array.from({length:101},(_,i)=>{
- const a=i<50?[20,46,68]:[0,127,121],b=i<50?[0,127,121]:[197,83,41];
+ const a=i<50?[22,35,33]:[0,117,107],b=i<50?[0,117,107]:[173,82,54];
  return 'rgb('+a.map((x,k)=>Math.round(x+(b[k]-x)*(i<50?i/50:(i-50)/50))).join(',')+')';
 });
 function canvas(el){
@@ -452,30 +416,30 @@ function scene(){
  back.width=$('plot').width;back.height=$('plot').height;
  const c=back.getContext('2d',{willReadFrequently:true});c.setTransform(d,0,0,d,0,0);
  const s=sin(angle),r=cos(angle),v=sin(pitch),q=cos(pitch);
- const scale=Math.min(w/(48*Math.abs(r)+26*Math.abs(s)),h/(v*(44*Math.abs(s)+24*Math.abs(r))+11*q+1))*zoom;
+ const scale=1.08*Math.min(w/(48*Math.abs(r)+26*Math.abs(s)),h/(v*(44*Math.abs(s)+24*Math.abs(r))+11*q+1))*zoom;
  const proj=(x,y,z)=>[w*.5+scale*(r*x-s*y),h*.53-scale*(v*(s*x+r*y)+q*(z-1.4))];
  Object.assign(view,{proj,scale});
- c.fillStyle='#f6f9f8';c.fillRect(0,0,w,h);
+ c.fillStyle='#fff';c.fillRect(0,0,w,h);
  for(let i=-50;i<=50;i+=5){
-  const a=i===0?'#cadaDB':'#e1e9e8';
+  const a=i===0?'#dfe7e5':'#eff2f1';
   lineTo(c,proj(i,-50,ground),proj(i,50,ground),a,.8);
   lineTo(c,proj(-50,i,ground),proj(50,i,ground),a,.8);
  }
  // Depth sort once per view, leaving playback independent of scene complexity.
  const buf=model.pts.map(([x,y,z,k,t])=>[...proj(x,y,z),k,-v*z+q*(s*x+r*y),Math.round(t*100)]);
  buf.sort((a,b)=>b[3]-a[3]);
- const rad0=clamp(scale*.114,1.08,2.35);
+ const rad0=clamp(scale*.126,1.25,2.55);
  for(const [x,y,k,depth,t] of buf){
   const a=rad0*(k===0?.77:(k===3?1.18:1));
-  c.globalAlpha=k===0?.50:(k===2?.73:.89);c.fillStyle=phase?rgbRamp[t]:palette[k];
+  c.globalAlpha=k===0?.60:(k===2?.78:.93);c.fillStyle=phase?rgbRamp[t]:palette[k];
   c.fillRect(x-.5*a,y-.5*a,a,a);
  }
  c.globalAlpha=1;
  if(phase){
   const g=c.createLinearGradient(15,0,139,0);
   g.addColorStop(0,ink);g.addColorStop(.5,teal);g.addColorStop(1,rust);
-  c.fillStyle=g;c.fillRect(15,52,124,5);
-  c.fillStyle=muted;c.font='10px Menlo, monospace';c.fillText('−½',15,70);c.fillText('0',73,70);c.fillText('+½',124,70);
+  c.fillStyle=g;c.fillRect(15,9,124,5);
+  c.fillStyle=muted;c.font='10px Menlo, monospace';c.fillText('−½',15,27);c.fillText('0',73,27);c.fillText('+½',124,27);
  }
  const size=scale*5<w*.28?5:2;
  const bw=scale*size;
@@ -506,7 +470,7 @@ function beam(){
   const t=az-(20-i)*.017;
   c.lineTo(...proj(x+R*cos(t),y+R*sin(t),0));
  }
- c.fillStyle='rgba(197,83,41,.10)';c.fill();
+ c.fillStyle='rgba(173,82,54,.11)';c.fill();
  c.beginPath();
  for(let i=0;i<=96;i++){
   const q=2*pi*i/96,p=proj(x+2.3*cos(q),y+2.3*sin(q),0);
@@ -521,6 +485,7 @@ function beam(){
  $('elapsed').textContent=(a*100).toFixed(1)+' ms';progress($('time'));
 }
 function inset(){
+ if(!$('method').open)return;
  const {w,h,c}=canvas($('inset'));
  c.clearRect(0,0,w,h);
  const [x,y]=model.E.t.map(a=>a*1000),[u,v]=model.fixed.t.map(a=>a*1000);
@@ -586,10 +551,10 @@ function refresh(){
  document.querySelectorAll('[data-case]').forEach(b=>{
   const [v,w]=scenarios[b.dataset.case];b.setAttribute('aria-pressed',speed===v&&yaw===w);
  });
- $('hitCount').textContent=countFmt.format(model.pts.length)+' returns';
+ $('hitCount').textContent=countFmt.format(model.pts.length)+' returns · 40 beams';
  const fmt=(v,d)=>v.toFixed(d);
  [model.before,model.after].forEach((v,i)=>{
-  $('pos'+i).textContent=fmt(v.mm,2)+' mm';$('rot'+i).textContent=fmt(v.deg,3)+'°';
+  $('pos'+i).innerHTML=fmt(v.mm,2)+' <small>mm</small>';$('rot'+i).textContent=fmt(v.deg,3)+'°';
  });
  matrix();scene();inset();
 }
@@ -622,7 +587,7 @@ $('phaseColor').onclick=()=>{
 $('full').onclick=()=>{meanOnly=false;selected=5;refresh()};
 $('mean').onclick=()=>{meanOnly=true;selected=0;refresh()};
 $('reset').onclick=()=>{
- stop();home();phase=false;meanOnly=false;playFromStart=true;
+ stop();home();phase=false;meanOnly=false;selected=5;playFromStart=true;
  $('phaseColor').setAttribute('aria-pressed',false);$('colorLabel').textContent='Color by phase';
  for(const [k,x] of Object.entries(initial))$(k).value=x;
  refresh();
@@ -674,6 +639,7 @@ $('save').onclick=()=>{
  const link=document.createElement('a');link.href=url;link.download='rap-slam-synthetic.json';link.click();
  setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
+$('method').addEventListener('toggle',()=>{if($('method').open)inset()});
 entries();refresh();
 new ResizeObserver(()=>{scene();inset()}).observe(boxEl);
 window.addEventListener('resize',()=>{scene();inset()});
