@@ -2,6 +2,8 @@
 
 Offline LiDAR registration, mapping and scan-phase correction.
 
+**Paper** · [Scan-Phase Correction for Exported LiDAR Trajectories](paper/Scan-Phase-Correction-v3.pdf) (v3 draft, PDF)
+
 [**Compare recorded sweeps**](https://github.com/yangjunnan49-cloud/RAP-SLAM/raw/refs/heads/main/demo/compare.html) · [Simulate a turn](https://github.com/yangjunnan49-cloud/RAP-SLAM/raw/refs/heads/main/demo/index.html) · [Measurements](benchmarks/comparison/) · [Python guide](scan_phase/) · [原版 RAP 使用说明](README_legacy.md)
 
 [![A measured street corner with four cross-sections through two successive LiDAR sweeps](demo/teaser.png)](demo/README.md)
@@ -21,9 +23,11 @@ Save either HTML file and open it in a browser. Both work offline, with no serve
 
 A spinning sensor sees opposite sides of a street at different times. When motion compensation is slightly wrong, rigid registration can absorb part of the distortion by shifting the fitted pose. The correction estimates that shift from the timing and geometry of one sweep.
 
-![From timed returns and exported poses to corrected sweep ends](demo/pipeline.png)
+[![Timed LiDAR returns and exported poses determine the midpoint correction and the interpolated sweep-end pose](demo/pipeline.png)](paper/Scan-Phase-Correction-v3.pdf)
 
-The input is an exported trajectory with per-return times. The estimator assumes that deskew used the previous sweep increment. It needs one future pose and writes new poses without rebuilding the map or changing loop closures. The [original RAP registration and pose graph](README_legacy.md) can be used separately.
+*Figure 2 from the paper.* On a selected patch of CountryRoad1, the median height gap between two sweeps drops from 124.0 mm with interpolation alone to 1.2 mm with scan-phase correction. [How the patch was selected](demo/README.md#data-sources)
+
+The estimator takes raw sweeps with per-return times and an exported trajectory. It assumes that deskew used the previous sweep increment. Each corrected end pose needs the next sweep and its pose. The map and loop closures stay unchanged. The [original RAP registration and pose graph](README_legacy.md) can be used separately.
 
 Run the small synthetic example from the repository root with Python 3.10 or later.
 

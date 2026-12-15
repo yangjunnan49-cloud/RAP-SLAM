@@ -22,7 +22,9 @@ Each scan stores a spatial sample of up to 42,000 points. Display coordinates us
 
 The display points in [compare.html](compare.html), [its preview](compare.png), [the opening illustration](teaser.png) and [the pipeline](pipeline.png) are adapted from **Odyssey** by Aaron Kurda, Simon Steuernagel, Lukas Jung and Marcus Baum. [Dataset and license notice](https://odyssey.uni-goettingen.de/download/) · [IJRR 2026](https://doi.org/10.1177/02783649261495584) · [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/)
 
-We used InnerCity1, Suburb1, CountryRoad1 and CountryRoad2. We selected, cropped, subsampled, quantized, projected and colored the returns for comparison. The pipeline illustrates Suburb1 sweep 1960 with schematic pose changes. The data license applies to the Odyssey material. The simulation below constructs its own scene.
+We used InnerCity1, Suburb1, CountryRoad1 and CountryRoad2. We selected, cropped, subsampled, quantized, projected and colored the returns for comparison. The data license applies to the Odyssey material. The simulation below constructs its own scene.
+
+The pipeline in [Figure 2 of the paper](../paper/Scan-Phase-Correction-v3.pdf) shows CountryRoad1 sweep 3471 with schematic pose icons. For the replay, we used navigation to identify road patches and selected one with a large improvement on Retro-SLAM run A. Both methods use the same 188 low returns from sweep 3470 and 174 from sweep 3471. The labels show the absolute difference between their median heights. Figure 8 includes a case where the correction increases the gap.
 
 ## Simulation
 
